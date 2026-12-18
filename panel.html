@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel de Caja - Loyalty</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #090b10;
+      --neon-cyan: #00f2fe;
+      --neon-purple: #8a2be2;
+      --neon-pink: #ff007f;
+      --ok: #22e58b;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 420px; }
+    .card {
+      background: rgba(20, 24, 36, 0.7);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 22px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 20px 40px -12px rgba(0,0,0,0.7), inset 0 0 20px rgba(0,242,254,0.06);
+    }
+    .brand {
+      font-size: 1.25rem; font-weight: 800; letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--neon-cyan), #a855f7);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .sub { font-size: 0.72rem; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; margin-top: 2px; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h2 { font-size: 1rem; margin-bottom: 12px; }
+    input {
+      width: 100%; padding: 12px 14px; margin-bottom: 10px;
+      background: rgba(255,255,255,0.06); color: #fff;
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; font-size: 1rem;
+    }
+    input:focus { outline: none; border-color: var(--neon-cyan); }
+    button {
+      width: 100%; padding: 13px; border: none; border-radius: 12px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; margin-bottom: 10px;
+      color: #090b10; background: linear-gradient(90deg, var(--neon-cyan), #a855f7);
+    }
+    button.secundario { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18); }
+    button.premio { background: linear-gradient(90deg, var(--neon-pink), var(--neon-purple)); color: #fff; }
+    button.chico { width: auto; padding: 8px 14px; font-size: 0.8rem; margin: 0; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #reader { width: 100%; border-radius: 14px; overflow: hidden; margin-bottom: 12px; background: #000; min-height: 0; }
+    .msg { font-size: 0.85rem; font-weight: 600; min-height: 20px; margin-top: 4px; text-align: center; }
+    .msg.ok { color: var(--ok); }
+    .msg.error { color: var(--neon-pink); }
+    .msg.info { color: var(--neon-cyan); }
+    .cliente-nombre { font-size: 1.3rem; font-weight: 800; }
+    .cliente-tel { color: var(--text-muted); font-size: 0.9rem; margin: 2px 0 14px; font-variant-numeric: tabular-nums; }
+    .sellos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .sello {
+      aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-weight: 700; color: rgba(255,255,255,0.3);
+      border: 1.5px dashed rgba(255,255,255,0.2);
+    }
+    .sello.on {
+      border: 1.5px solid var(--neon-cyan); color: #fff;
+      background: radial-gradient(circle, rgba(0,242,254,0.25), rgba(138,43,226,0.25));
+      box-shadow: 0 0 12px rgba(0,242,254,0.45);
+    }
+    .sello.premio-slot.on { border-color: var(--neon-pink); box-shadow: 0 0 14px rgba(255,0,127,0.6); }
+    .estado-premio { text-align: center; font-weight: 700; color: var(--neon-pink); margin-bottom: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <!-- LOGIN -->
+    <div id="vistaLogin" class="card">
+      <div class="brand">TU NEGOCIO</div>
+      <div class="sub" style="margin-bottom:16px;">Panel de caja</div>
+      <h2>Iniciar sesión</h2>
+      <input type="email" id="email" placeholder="Correo" autocomplete="username">
+      <input type="password" id="password" placeholder="Contraseña" autocomplete="current-password">
+      <button id="btnLogin">Entrar</button>
+      <div class="msg" id="msgLogin"></div>
+    </div>
+
+    <!-- PANEL -->
+    <div id="vistaPanel" class="hidden">
+      <div class="top">
+        <div>
+          <div class="brand">TU NEGOCIO</div>
+          <div class="sub">Panel de caja</div>
+        </div>
+        <button class="secundario chico" id="btnSalir">Salir</button>
+      </div>
+
+      <div class="card">
+        <h2>Escanear QR del cliente</h2>
+        <div id="reader"></div>
+        <button id="btnCamara">Iniciar cámara</button>
+
+        <input type="tel" id="telManual" placeholder="O escribe el teléfono (10 dígitos)" inputmode="numeric">
+        <button class="secundario" id="btnManual">Buscar por teléfono</button>
+        <div class="msg" id="msgEscaner"></div>
+      </div>
+
+      <div class="card hidden" id="tarjetaCliente">
+        <div class="cliente-nombre" id="cNombre">---</div>
+        <div class="cliente-tel" id="cTel">---</div>
+        <div class="sellos" id="cSellos"></div>
+        <div class="estado-premio hidden" id="cPremio">🎁 ¡Premio listo para canjear!</div>
+        <button id="btnSumar">Sumar sello</button>
+        <button class="premio hidden" id="btnCanjear">Canjear premio</button>
+        <button class="secundario" id="btnOtro">Escanear otro cliente</button>
+        <div class="msg" id="msgCliente"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script type="module">
+    const SUPABASE_URL = "https://nlrlikdpaswhgpmrbxmg.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_NUjv0emsnigEle-QD4EzXA_Hq5Lk91r";
+    const TOTAL_SELLOS = 8;
+
+    let supabase = null;
+    let scanner = null;
+    let camaraActiva = false;
+    let procesando = false;
+    let cliente = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function msg(id, texto, tipo) {
+      const el = $(id);
+      el.textContent = texto || "";
+      el.className = "msg " + (tipo || "");
+    }
+
+    /* ---------- Sesión ---------- */
+    function cargarScript(url) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error("No cargó " + url));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function cargarSupabase() {
+      if (window.supabase && window.supabase.createClient) return;
+      const fuentes = [
+        "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js",
+        "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.min.js"
+      ];
+      for (const url of fuentes) {
+        try {
+          await cargarScript(url);
+          if (window.supabase && window.supabase.createClient) return;
+        } catch (e) {
+          console.warn(e.message);
+        }
+      }
+      throw new Error("No se pudo cargar Supabase desde ninguna fuente");
+    }
+
+    async function iniciar() {
+      try {
+        await cargarSupabase();
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      } catch (e) {
+        console.error(e);
+        msg("msgLogin", "No se pudo cargar Supabase. Revisa tu internet.", "error");
+        return;
+      }
+      const { data } = await supabase.auth.getSession();
+      if (data.session) mostrarPanel();
+    }
+
+    function mostrarPanel() {
+      $("vistaLogin").classList.add("hidden");
+      $("vistaPanel").classList.remove("hidden");
+    }
+
+    $("btnLogin").addEventListener("click", async () => {
+      if (!supabase) return msg("msgLogin", "Supabase aún no carga.", "error");
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      if (!email || !password) return msg("msgLogin", "Escribe correo y contraseña.", "error");
+
+      msg("msgLogin", "Entrando...", "info");
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        console.error(error);
+        return msg("msgLogin", "Correo o contraseña incorrectos.", "error");
+      }
+      msg("msgLogin", "");
+      mostrarPanel();
+    });
+
+    $("btnSalir").addEventListener("click", async () => {
+      await detenerCamara();
+      await supabase.auth.signOut();
+      $("vistaPanel").classList.add("hidden");
+      $("vistaLogin").classList.remove("hidden");
+      $("tarjetaCliente").classList.add("hidden");
+      $("password").value = "";
+    });
+
+    /* ---------- Cámara ---------- */
+    async function iniciarCamara() {
+      if (camaraActiva) return;
+      try {
+        scanner = scanner || new Html5Qrcode("reader");
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          alEscanear,
+          () => {}
+        );
+        camaraActiva = true;
+        $("btnCamara").textContent = "Detener cámara";
+        msg("msgEscaner", "Apunta al QR del cliente", "info");
+      } catch (e) {
+        console.error(e);
+        msg("msgEscaner", "No se pudo abrir la cámara. Da permiso y usa una dirección HTTPS.", "error");
+      }
+    }
+
+    async function detenerCamara() {
+      if (scanner && camaraActiva) {
+        try { await scanner.stop(); } catch (e) { console.error(e); }
+      }
+      camaraActiva = false;
+      $("btnCamara").textContent = "Iniciar cámara";
+    }
+
+    $("btnCamara").addEventListener("click", () => {
+      camaraActiva ? detenerCamara() : iniciarCamara();
+    });
+
+    async function alEscanear(texto) {
+      if (procesando) return;
+      procesando = true;
+
+      if (!texto.startsWith("LOYALTY:")) {
+        msg("msgEscaner", "QR no válido para esta tarjeta.", "error");
+        setTimeout(() => { procesando = false; }, 1500);
+        return;
+      }
+
+      const tel = texto.slice("LOYALTY:".length).trim();
+      if (navigator.vibrate) navigator.vibrate(100);
+      await detenerCamara();
+      await buscarCliente(tel);
+      procesando = false;
+    }
+
+    /* ---------- Cliente ---------- */
+    async function buscarCliente(tel) {
+      msg("msgEscaner", "Buscando...", "info");
+      const { data, error } = await supabase
+        .from("clientes")
+        .select("nombre, telefono, sellos")
+        .eq("telefono", tel)
+        .maybeSingle();
+
+      if (error) {
+        console.error(error);
+        return msg("msgEscaner", "Error al consultar. ¿Iniciaste sesión y tienes permisos (RLS)?", "error");
+      }
+      if (!data) {
+        return msg("msgEscaner", "Cliente no encontrado: " + tel, "error");
+      }
+
+      cliente = { nombre: data.nombre, telefono: data.telefono, sellos: data.sellos || 0 };
+      msg("msgEscaner", "");
+      msg("msgCliente", "");
+      pintarCliente();
+    }
+
+    function pintarCliente() {
+      $("tarjetaCliente").classList.remove("hidden");
+      $("cNombre").textContent = cliente.nombre || "Sin nombre";
+      $("cTel").textContent = cliente.telefono;
+
+      const grid = $("cSellos");
+      grid.innerHTML = "";
+      for (let i = 1; i <= TOTAL_SELLOS; i++) {
+        const d = document.createElement("div");
+        d.className = "sello" + (i === TOTAL_SELLOS ? " premio-slot" : "") + (i <= cliente.sellos ? " on" : "");
+        d.textContent = i === TOTAL_SELLOS ? "🎁" : (i <= cliente.sellos ? "✓" : i);
+        grid.appendChild(d);
+      }
+
+      const completo = cliente.sellos >= TOTAL_SELLOS;
+      $("cPremio").classList.toggle("hidden", !completo);
+      $("btnSumar").classList.toggle("hidden", completo);
+      $("btnCanjear").classList.toggle("hidden", !completo);
+    }
+
+    async function actualizarSellos(nuevos, textoOk) {
+      $("btnSumar").disabled = true;
+      $("btnCanjear").disabled = true;
+
+      const { data, error } = await supabase
+        .from("clientes")
+        .update({ sellos: nuevos })
+        .eq("telefono", cliente.telefono)
+        .select("sellos")
+        .maybeSingle();
+
+      $("btnSumar").disabled = false;
+      $("btnCanjear").disabled = false;
+
+      if (error || !data) {
+        console.error(error);
+        return msg("msgCliente", "No se pudo guardar. Revisa la política UPDATE en Supabase.", "error");
+      }
+
+      cliente.sellos = data.sellos;
+      pintarCliente();
+      msg("msgCliente", textoOk, "ok");
+      if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+    }
+
+    $("btnSumar").addEventListener("click", () => {
+      if (cliente.sellos >= TOTAL_SELLOS) return;
+      actualizarSellos(cliente.sellos + 1, "✅ Sello agregado");
+    });
+
+    $("btnCanjear").addEventListener("click", () => {
+      if (cliente.sellos < TOTAL_SELLOS) return;
+      actualizarSellos(0, "🎁 Premio canjeado. Tarjeta reiniciada");
+    });
+
+    $("btnOtro").addEventListener("click", () => {
+      $("tarjetaCliente").classList.add("hidden");
+      $("telManual").value = "";
+      msg("msgCliente", "");
+      cliente = null;
+      iniciarCamara();
+    });
+
+    $("btnManual").addEventListener("click", async () => {
+      const tel = $("telManual").value.replace(/\D/g, "");
+      if (tel.length !== 10) return msg("msgEscaner", "Escribe un teléfono de 10 dígitos.", "error");
+      await detenerCamara();
+      buscarCliente(tel);
+    });
+
+    iniciar();
+  </script>
+</body>
+</html>
